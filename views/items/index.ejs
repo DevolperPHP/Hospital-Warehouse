@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الاصناف - نظام إدارة الصيدلية</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💊</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+
+    <div class="container mt-4">
+        <div class="page-header fade-in">
+            <div class="container">
+                <h1><span class="icon-pill"></span>إدارة الاصناف</h1>
+                <p class="lead mb-0">إدارة المخزن  وتتبع الاصناف</p>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="btn-group" role="group">
+                        <a href="/items" class="btn btn-info active">
+                            <span class="icon-box"></span> كل الاصناف
+                        </a>
+                        <a href="/items/new" class="btn btn-primary">
+                            <span class="icon-add"></span> إضافة صنف جديد
+                        </a>
+                    </div>
+                    <div class="text-muted">
+                        <span class="icon-chart"></span> الإجمالي: <%= items.length %> أدوية
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-12">
+                <div class="card fade-in">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <h5 class="mb-0"><span class="icon-filter"></span> خيارات التصفية والفرز</h5>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-end">
+                                    <div class="ml-2">
+                                        <label for="sortBy" class="form-label mb-0" style="margin-left: 10px; margin-top: 10px;">الفرز حسب:</label>
+                                    </div>
+                                    <select id="sortBy" class="form-control form-control-sm" style="width: auto; height: 45px;">
+                                        <option value="name">اسم الصنف</option>
+                                        <option value="quantity-asc">الكمية (الأقل أولاً)</option>
+                                        <option value="quantity-desc">الكمية (الأكثر أولاً)</option>
+                                        <option value="expiry-asc">تاريخ الانتهاء (الأقرب أولاً)</option>
+                                        <option value="expiry-desc">تاريخ الانتهاء (الأبعد أولاً)</option>
+                                        <option value="status">الحالة</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-12">
+                <% if (items.length > 0) { %>
+                    <div class="card fade-in">
+                        <div class="card-header">
+                            <h3 class="mb-0"><span class="icon-pill"></span>مخزون الاصناف</h3>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0" id="itemsTable">
+                                    <thead>
+                                        <tr>
+                                            <th><span class="icon-pill"></span> اسم الصنف</th>
+                                            <th><span class="icon-box"></span> إجمالي المخزون</th>
+                                            <th><span class="icon-box"></span> عدد الدفعات</th>
+                                            <th><span class="icon-warning"></span> الحالة</th>
+                                            <th><span class="icon-settings"></span> الإجراءات</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <% items.forEach(item => { %>
+                                            <tr data-item-id="<%= item._id %>" data-item-name="<%= item.name %>" data-quantity="<%= item.total_quantity %>" data-batches="<%= item.batches.length %>"
+                                                <%
+                                                const hasExpiredWithQuantity = item.batches.some(batch => batch.expire_date && new Date(batch.expire_date) < new Date() && batch.quantity > 0);
+                                                const hasNoExpiryDate = item.batches.some(batch => !batch.expire_date);
+                                                const hasLowStock = item.total_quantity < item.min_stock_level;
+                                                let status = 'available';
+                                                if (hasExpiredWithQuantity) status = 'expired';
+                                                else if (hasNoExpiryDate && !hasLowStock) status = 'undefined';
+                                                else if (hasLowStock) status = 'lowstock';
+                                                %>
+                                                data-status="<%= status %>"
+                                                <%
+                                                // Find the earliest expiry date for sorting
+                                                let earliestExpiry = null;
+                                                item.batches.forEach(batch => {
+                                                    if (batch.expire_date) {
+                                                        const expiryDate = new Date(batch.expire_date);
+                                                        if (!earliestExpiry || expiryDate < earliestExpiry) {
+                                                            earliestExpiry = expiryDate;
+                                                        }
+                                                    }
+                                                });
+                                                if (earliestExpiry) {
+                                                    %> data-expiry="<%= earliestExpiry.toISOString() %>" <%
+                                                } else {
+                                                    %> data-expiry="9999-12-31" <%
+                                                }
+                                                %>
+                                            >
+                                                <td>
+                                                    <div class="d-flex align-items-center">
+                                                        <div style="font-size: 1.5rem; margin-left: 10px;" class="icon-pill"></div>
+                                                        <div>
+                                                            <strong><%= item.name %></strong>
+                                                            <br>
+                                                            <small class="text-muted">المعرف: <%= item._id.toString().substring(0, 8) %></small>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span class="badge badge-pill badge-success" style="font-size: 1rem;">
+                                                        <%= item.total_quantity %> وحدة
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span class="badge badge-pill badge-info">
+                                                        <%= item.batches.length %> دفعات
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <% if (hasExpiredWithQuantity) { %>
+                                                        <span class="badge badge-danger">
+                                                            <span class="icon-warning"></span> أدوية منتهية الصلاحية
+                                                        </span>
+                                                    <% } else if (hasNoExpiryDate && !hasLowStock) { %>
+                                                        <span class="badge badge-secondary">
+                                                            <span class="icon-info"></span> غير محدد
+                                                        </span>
+                                                    <% } else if (hasLowStock) { %>
+                                                        <span class="badge badge-warning">
+                                                            <span class="icon-warning"></span> مخزون منخفض
+                                                        </span>
+                                                    <% } else { %>
+                                                        <span class="badge badge-success">
+                                                            <span class="icon-check"></span> متوفر
+                                                        </span>
+                                                    <% } %>
+                                                </td>
+                                                <td>
+                                                    <div class="action-buttons-modern">
+                                                        <a href="/items/<%= item._id %>" class="action-btn action-btn-primary" title="عرض التفاصيل">
+                                                            <svg class="action-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                                                <circle cx="12" cy="12" r="3"></circle>
+                                                            </svg>
+                                                            <span class="action-text">عرض</span>
+                                                        </a>
+                                                        <a href="/items/<%= item._id %>/add-order" class="action-btn action-btn-success" title="إضافة مخزون">
+                                                            <svg class="action-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                                            </svg>
+                                                            <span class="action-text">إضافة</span>
+                                                        </a>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        <% }) %>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                <% } else { %>
+                    <div class="card fade-in">
+                        <div class="card-body text-center py-5">
+                            <div style="font-size: 4rem; margin-bottom: 1rem;" class="icon-pill"></div>
+                            <h3 class="text-gradient">لا توجد أدوية</h3>
+                            <p class="text-muted mb-4">ابدأ بإضافة أول صنف إلى المخزون</p>
+                            <a href="/items/new" class="btn btn-primary btn-lg">
+                                <span class="icon-add"></span> إضافة أول صنف
+                            </a>
+                        </div>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card fade-in">
+                    <div class="card-header">
+                        <h3 class="mb-0"><span class="icon-chart"></span>ملخص المخزون</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <h4 class="text-gradient"><%= items.length %></h4>
+                                    <p class="text-muted">إجمالي الاصناف</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <h4 class="text-gradient">
+                                        <%= items.reduce((total, item) => total + item.total_quantity, 0) %>
+                                    </h4>
+                                    <p class="text-muted">إجمالي الكميات</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <h4 class="text-gradient">
+                                        <%= items.filter(item => item.batches.some(batch => batch.expire_date && new Date(batch.expire_date) < new Date() && batch.quantity > 0)).length %>
+                                    </h4>
+                                    <p class="text-muted">الأصناف منتهية الصلاحية</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <h4 class="text-gradient">
+                                        <%= items.filter(item => item.total_quantity < item.min_stock_level).length %>
+                                    </h4>
+                                    <p class="text-muted">الأصناف ذات المخزون المنخفض</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script>
+        // Add fade-in animation to elements
+        document.addEventListener('DOMContentLoaded', function() {
+            const fadeElements = document.querySelectorAll('.fade-in');
+            fadeElements.forEach((element, index) => {
+                setTimeout(() => {
+                    element.style.opacity = '1';
+                }, index * 100);
+            });
+
+            // Sorting functionality
+            const sortBySelect = document.getElementById('sortBy');
+            const tableBody = document.querySelector('#itemsTable tbody');
+            const rows = Array.from(tableBody.querySelectorAll('tr'));
+
+            function sortTable(sortBy) {
+                const sortedRows = rows.sort((a, b) => {
+                    switch(sortBy) {
+                        case 'name':
+                            return a.dataset.itemName.localeCompare(b.dataset.itemName, 'ar');
+                        case 'quantity-asc':
+                            return parseInt(a.dataset.quantity) - parseInt(b.dataset.quantity);
+                        case 'quantity-desc':
+                            return parseInt(b.dataset.quantity) - parseInt(a.dataset.quantity);
+                        case 'expiry-asc':
+                            return new Date(a.dataset.expiry) - new Date(b.dataset.expiry);
+                        case 'expiry-desc':
+                            return new Date(b.dataset.expiry) - new Date(a.dataset.expiry);
+                        case 'status':
+                            const statusOrder = { 'expired': 0, 'lowstock': 1, 'undefined': 2, 'available': 3 };
+                            return statusOrder[a.dataset.status] - statusOrder[b.dataset.status];
+                        default:
+                            return 0;
+                    }
+                });
+
+                // Clear and re-append sorted rows
+                tableBody.innerHTML = '';
+                sortedRows.forEach(row => tableBody.appendChild(row));
+            }
+
+            // Initial sort by name
+            sortTable('name');
+
+            // Add event listener for sort change
+            sortBySelect.addEventListener('change', function() {
+                sortTable(this.value);
+            });
+        });
+    </script>
+</body>
+</html>

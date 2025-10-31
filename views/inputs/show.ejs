@@ -1,0 +1,122 @@
+            <div class="page-header print-header">
+                <h1 class="page-title">
+                    <svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <%= title %>
+                </h1>
+                <div class="page-actions">
+                    <a href="/inputs" class="btn btn-outline">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="19" y1="12" x2="5" y2="12"></line>
+                            <polyline points="12 19 5 12 12 5"></polyline>
+                        </svg>
+                        العودة
+                    </a>
+                    <button type="button" class="btn btn-primary" onclick="window.print()">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                            <rect x="6" y="14" width="12" height="8"></rect>
+                        </svg>
+                        طباعة
+                    </button>
+                    <form action="/inputs/<%= input._id %>?_method=DELETE" method="POST" class="inline-form">
+                        <button type="submit" class="btn btn-danger" onclick="return confirm('هل أنت متأكد من حذف هذا المدخل؟')">
+                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                            حذف
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        <div class="input-show-grid">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">معلومات المدخل</h2>
+                    <span class="badge badge-primary"><%= input.transactionId %></span>
+                </div>
+                <div class="container">
+                                    <div class="card-content">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label class="info-label">رقم المعاملة</label>
+                            <span class="info-value"><%= input.transactionId %></span>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">التاريخ</label>
+                            <span class="info-value"><%= new Date(input.date).toLocaleDateString() %></span>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">المورد</label>
+                            <span class="info-value"><%= input.supplier %></span>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">عدد الأصناف</label>
+                            <span class="info-value"><%= input.items.length %></span>
+                        </div>
+                    </div>
+                    
+                    <% if (input.notes) { %>
+                        <div class="info-section">
+                            <h3>ملاحظات</h3>
+                            <p><%= input.notes %></p>
+                        </div>
+                    <% } %>
+                </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">الأصناف المستلمة</h2>
+                    <span class="badge badge-secondary"><%= input.items.length %> أصناف</span>
+                </div>
+                <div class="card-content">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>اسم الصنف</th>
+                                    <th>رقم الدفعة</th>
+                                    <th>تاريخ الانتهاء</th>
+                                    <th>الكمية</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% input.items.forEach(item => { %>
+                                    <tr>
+                                        <td><%= item.item_name %></td>
+                                        <td><%= (item.batch_number && item.batch_number !== 'null') ? item.batch_number : '-' %></td>
+                                        <td><%= item.expire_date ? new Date(item.expire_date).toLocaleDateString() : '-' %></td>
+                                        <td><%= item.quantity %></td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">معلومات إضافية</h2>
+                </div>
+                <div class="card-content">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label class="info-label">تاريخ الإنشاء</label>
+                            <span class="info-value"><%= new Date(input.createdAt).toLocaleDateString() %></span>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">آخر تحديث</label>
+                            <span class="info-value"><%= new Date(input.updatedAt).toLocaleDateString() %></span>
+                        </div>
+                    </div>
+                </div>
+            </div>

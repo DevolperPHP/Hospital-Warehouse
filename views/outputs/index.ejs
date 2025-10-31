@@ -1,0 +1,97 @@
+            <div class="page-header">
+                <h1 class="page-title">
+                    <svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <%= title %>
+                </h1>
+                <div class="page-actions">
+                    <a href="/outputs/new" class="btn btn-primary">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        إنشاء مخرج جديد
+                    </a>
+                </div>
+            </div>
+
+            <div class="search-section">
+                <form action="/outputs/search" method="GET" class="search-form">
+                    <div class="search-input-wrapper">
+                        <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <path d="m21 21-4.35-4.35"></path>
+                        </svg>
+                        <input type="text" name="query" placeholder="البحث عن مخرج..." value="<%= searchQuery || '' %>" class="search-input">
+                    </div>
+                    <button type="submit" class="btn btn-secondary">بحث</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">قائمة المخرجات</h2>
+                    <span class="badge badge-primary"><%= outputs.length %> مخرج</span>
+                </div>
+                <div class="card-content">
+                    <% if (outputs.length === 0) { %>
+                        <div class="empty-state">
+                            <svg class="empty-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            <h3>لا توجد مخرجات</h3>
+                            <p>ابدأ بإنشاء أول مخرج للنظام</p>
+                            <a href="/outputs/new" class="btn btn-primary btn-lg">إنشاء مخرج جديد</a>
+                        </div>
+                    <% } else { %>
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>رقم المعاملة</th>
+                                        <th>التاريخ</th>
+                                        <th>المستلم</th>
+                                        <th>عدد الأصناف</th>
+                                        <th>الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% outputs.forEach(output => { %>
+                                        <tr>
+                                            <td>
+                                                <span class="transaction-id"><%= output.transactionId %></span>
+                                            </td>
+                                            <td><%= new Date(output.date).toLocaleDateString() %></td>
+                                            <td><%= output.recipient %></td>
+                                            <td><%= output.items.length %></td>
+                                            <td>
+                                                <div class="action-buttons">
+                                                    <a href="/outputs/<%= output._id %>" class="btn btn-sm btn-info" title="عرض التفاصيل">
+                                                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                                            <circle cx="12" cy="12" r="3"></circle>
+                                                        </svg>
+                                                    </a>
+                                                    <form action="/outputs/<%= output._id %>?_method=DELETE" method="POST" class="inline-form">
+                                                        <button type="submit" class="btn btn-sm btn-danger" title="حذف">
+                                                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                <polyline points="3 6 5 6 21 6"></polyline>
+                                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                            </svg>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                    <% } %>
+                </div>
+            </div>

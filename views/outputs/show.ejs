@@ -1,0 +1,132 @@
+            <div class="page-header">
+                <h1 class="page-title">
+                    <svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <%= title %>
+                </h1>
+                <div class="page-actions">
+                    <a href="/outputs" class="btn btn-outline">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="19" y1="12" x2="5" y2="12"></line>
+                            <polyline points="12 19 5 12 12 5"></polyline>
+                        </svg>
+                        العودة
+                    </a>
+                    <button type="button" class="btn btn-primary" onclick="window.print()">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                            <rect x="6" y="14" width="12" height="8"></rect>
+                        </svg>
+                        طباعة
+                    </button>
+                    <form action="/outputs/<%= output._id %>?_method=DELETE" method="POST" class="inline-form">
+                        <button type="submit" class="btn btn-danger" onclick="return confirm('هل أنت متأكد من حذف هذا المخرج؟')">
+                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                            حذف
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="output-show-container">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">معلومات المخرج</h2>
+                        <span class="badge badge-primary"><%= output.transactionId %></span>
+                    </div>
+                    <div class="card-content">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label class="info-label">رقم المعاملة</label>
+                            <span class="info-value"><%= output.transactionId %></span>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">التاريخ</label>
+                            <span class="info-value"><%= new Date(output.date).toLocaleDateString() %></span>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">المستلم</label>
+                            <span class="info-value"><%= output.recipient %></span>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">عدد الأصناف</label>
+                            <span class="info-value"><%= output.items.length %></span>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">إجمالي الكميات</label>
+                            <span class="info-value"><%= output.total_items %></span>
+                        </div>
+                    </div>
+                    
+                    <% if (output.notes) { %>
+                        <div class="info-section">
+                            <h3>ملاحظات</h3>
+                            <p><%= output.notes %></p>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">الأصناف المنقولة</h2>
+                        <span class="badge badge-secondary"><%= output.items.length %> أصناف</span>
+                    </div>
+                    <div class="card-content">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>اسم الصنف</th>
+                                    <th>رقم الدفعة</th>
+                                    <th>الكمية</th>
+                                    <th>تاريخ الانتهاء</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% output.items.forEach(item => { %>
+                                    <tr>
+                                        <td><%= item.item_name %></td>
+                                        <td><%= (item.batch_number && item.batch_number !== 'null') ? item.batch_number : '-' %></td>
+                                        <td><%= item.quantity %></td>
+                                        <td><%= item.expire_date ? new Date(item.expire_date).toLocaleDateString() : '-' %></td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th colspan="2">الإجمالي الكلي</th>
+                                    <th><%= output.total_items %></th>
+                                    <th></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">معلومات إضافية</h2>
+                    </div>
+                    <div class="card-content">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label class="info-label">تاريخ الإنشاء</label>
+                            <span class="info-value"><%= new Date(output.createdAt).toLocaleDateString() %></span>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">آخر تحديث</label>
+                            <span class="info-value"><%= new Date(output.updatedAt).toLocaleDateString() %></span>
+                        </div>
+                    </div>
+                </div>
+            </div>

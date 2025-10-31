@@ -1,0 +1,282 @@
+<div class="container">
+    <div class="page-header">
+        <div class="header-content">
+            <h1 class="page-title">
+                <svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 2.5-2.5z"></path>
+                </svg>
+                <%= title %>
+            </h1>
+            <div class="page-actions">
+                <a href="/inputs" class="btn btn-outline">
+                    <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    العودة
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">تعديل معلومات المدخل</h2>
+        </div>
+        <div class="card-content">
+            <form action="/inputs/<%= input._id %>?_method=PUT" method="POST" id="inputForm" enctype="application/x-www-form-urlencoded">
+                <div class="input-info-container">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="supplier" class="form-label">المورد</label>
+                            <input type="text" id="supplier" name="supplier" class="form-input" value="<%= input.supplier %>" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="notes" class="form-label">ملاحظات</label>
+                        <textarea id="notes" name="notes" class="form-textarea" rows="3"><%= input.notes || '' %></textarea>
+                    </div>
+                </div>
+
+                <div class="items-section">
+                    <div class="section-header">
+                        <h3>الأصناف</h3>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="addItem()">
+                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            إضافة صنف
+                        </button>
+                    </div>
+                    <div id="itemsContainer">
+                        <% input.items.forEach((item, index) => { %>
+                            <div class="item-row">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label class="form-label">اسم الصنف</label>
+                                        <div class="autocomplete-container">
+                                            <input type="text" name="item_name" class="form-input item-name" value="<%= item.item_name %>" required autocomplete="off">
+                                            <div class="autocomplete-suggestions"></div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">رقم الدفعة</label>
+                                        <input type="text" name="batch_number" class="form-input item-batch" value="<%= item.batch_number %>" placeholder="أدخل رقم الدفعة (اختياري)">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">تاريخ الانتهاء</label>
+                                        <input type="date" name="expire_date" class="form-input item-expire" value="<%= item.expire_date ? new Date(item.expire_date).toISOString().split('T')[0] : '' %>">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">الكمية</label>
+                                        <input type="number" name="quantity" class="form-input item-quantity" value="<%= item.quantity %>" min="1" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <button type="button" class="btn btn-sm btn-danger" onclick="removeItem(this)">
+                                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+                </div>
+
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                            <polyline points="7 3 7 8 15 8"></polyline>
+                        </svg>
+                        تحديث المدخل
+                    </button>
+                    <a href="/inputs" class="btn btn-outline">إلغاء</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    let itemNames = [];
+
+    // Load item names from API
+    async function loadItemNames() {
+        try {
+            const response = await fetch('/items/api/names');
+            itemNames = await response.json();
+        } catch (error) {
+            console.error('Error loading item names:', error);
+        }
+    }
+
+    function addItem() {
+        const container = document.getElementById('itemsContainer');
+        const itemRow = document.createElement('div');
+        itemRow.className = 'item-row';
+        itemRow.innerHTML = `
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">اسم الصنف</label>
+                    <div class="autocomplete-container">
+                        <input type="text" name="item_name" class="form-input item-name" required autocomplete="off">
+                        <div class="autocomplete-suggestions"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">رقم الدفعة</label>
+                    <input type="text" name="batch_number" class="form-input item-batch" required placeholder="أدخل رقم الدفعة">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">تاريخ الانتهاء</label>
+                    <input type="date" name="expire_date" class="form-input item-expire">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">الكمية</label>
+                    <input type="number" name="quantity" class="form-input item-quantity" min="1" required>
+                </div>
+                <div class="form-group">
+                    <button type="button" class="btn btn-sm btn-danger" onclick="removeItem(this)">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        // Insert at top of container (before first child)
+        if (container.firstChild) {
+            container.insertBefore(itemRow, container.firstChild);
+        } else {
+            container.appendChild(itemRow);
+        }
+        
+        // Setup autocomplete for new item name input
+        const newItemNameInput = itemRow.querySelector('.item-name');
+        setupAutocomplete(newItemNameInput);
+        
+        // Add fade-in animation
+        itemRow.style.opacity = '0';
+        itemRow.style.transform = 'translateY(-20px)';
+        setTimeout(() => {
+            itemRow.style.transition = 'all 0.3s ease-out';
+            itemRow.style.opacity = '1';
+            itemRow.style.transform = 'translateY(0)';
+        }, 10);
+    }
+
+    function setupAutocomplete(input) {
+        const suggestionsContainer = input.parentElement.querySelector('.autocomplete-suggestions');
+        
+        input.addEventListener('input', function() {
+            const value = this.value.toLowerCase();
+            suggestionsContainer.innerHTML = '';
+            
+            if (value.length < 2) {
+                suggestionsContainer.style.display = 'none';
+                return;
+            }
+            
+            const filteredNames = itemNames.filter(name =>
+                name.toLowerCase().includes(value)
+            );
+            
+            if (filteredNames.length > 0) {
+                suggestionsContainer.style.display = 'block';
+                filteredNames.forEach(name => {
+                    const suggestionItem = document.createElement('div');
+                    suggestionItem.className = 'suggestion-item';
+                    suggestionItem.textContent = name;
+                    suggestionItem.addEventListener('click', function() {
+                        input.value = name;
+                        suggestionsContainer.style.display = 'none';
+                    });
+                    suggestionsContainer.appendChild(suggestionItem);
+                });
+            } else {
+                suggestionsContainer.style.display = 'none';
+            }
+        });
+        
+        // Hide suggestions when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!input.parentElement.contains(e.target)) {
+                suggestionsContainer.style.display = 'none';
+            }
+        });
+    }
+
+    function removeItem(button) {
+        const itemRow = button.closest('.item-row');
+        itemRow.remove();
+    }
+
+    function collectItemsData() {
+        const itemRows = document.querySelectorAll('.item-row');
+        const items = [];
+        
+        itemRows.forEach(row => {
+            const name = row.querySelector('.item-name').value;
+            const batchNumber = row.querySelector('.item-batch').value;
+            const expireDate = row.querySelector('.item-expire').value;
+            const quantity = parseInt(row.querySelector('.item-quantity').value);
+            
+            if (name && quantity) {
+                items.push({
+                    item_name: name,
+                    batch_number: batchNumber || null,
+                    expire_date: expireDate,
+                    quantity: quantity
+                });
+            }
+        });
+        
+        return items;
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        // Load item names and setup autocomplete for existing inputs
+        loadItemNames().then(() => {
+            const existingInputs = document.querySelectorAll('.item-name');
+            existingInputs.forEach(input => setupAutocomplete(input));
+        });
+        
+        document.getElementById('inputForm').addEventListener('submit', function(e) {
+            const items = collectItemsData();
+            if (items.length === 0) {
+                e.preventDefault();
+                alert('يجب إضافة صنف واحد على الأقل');
+                return;
+            }
+            
+            // Remove any existing items input
+            const existingItemsInput = this.querySelector('input[name="items"]');
+            if (existingItemsInput) {
+                existingItemsInput.remove();
+            }
+            
+            // Create hidden input for items JSON
+            const itemsInput = document.createElement('input');
+            itemsInput.type = 'hidden';
+            itemsInput.name = 'items';
+            itemsInput.value = JSON.stringify(items);
+            this.appendChild(itemsInput);
+            
+            // Let the form submit normally
+            // No e.preventDefault() so it submits normally
+        });
+    });
+</script>
+</body>
+</html>

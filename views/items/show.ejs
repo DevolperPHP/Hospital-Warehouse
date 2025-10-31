@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= item.name %> - نظام إدارة الصيدلية</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💊</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+
+    <div class="container mt-4">
+        <div class="page-header fade-in">
+            <div class="container">
+                <h1><span class="icon-pill"></span><%= item.name %></h1>
+                <p class="lead mb-0">تفاصيل الصنف وإدارة المخزون</p>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <a href="/items" class="btn btn-secondary">
+                            <span class="icon-back"></span> العودة إلى الاصناف
+                        </a>
+                    </div>
+                    <div>
+                        <a href="/items/<%= item._id %>/add-order" class="btn btn-success btn-lg">
+                            <span class="icon-add"></span> إضافة دفعة جديدة
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card fade-in h-100">
+                    <div class="card-header">
+                        <h3 class="mb-0"><span class="icon-chart"></span>ملخص المخزون</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-4">
+                            <div style="font-size: 4rem;" class="icon-pill"></div>
+                            <h4 class="text-gradient"><%= item.name %></h4>
+                            <p class="text-muted">المعرف: <%= item._id.toString().substring(0, 8) %></p>
+                        </div>
+                        
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <h4 class="text-gradient">
+                                    <%= item.total_quantity %>
+                                </h4>
+                                <p class="text-muted">إجمالي الكمية</p>
+                            </div>
+                            <div class="col-6">
+                                <h4 class="text-gradient">
+                                    <%= item.batches.length %>
+                                </h4>
+                                <p class="text-muted">إجمالي الدفعات</p>
+                            </div>
+                        </div>
+        
+                        <div class="mt-3">
+                            <%
+                            const hasExpiredWithQuantity = item.batches.some(batch => batch.expire_date && new Date(batch.expire_date) < new Date() && batch.quantity > 0);
+                            const hasLowStock = item.total_quantity < item.min_stock_level;
+                            %>
+                            <% if (hasExpiredWithQuantity) { %>
+                                <div class="alert alert-danger">
+                                    <span class="icon-warning"></span> <strong>تحذير:</strong> هذا الصنف يحتوي على دفعات منتهية الصلاحية
+                                </div>
+                            <% } else if (hasLowStock) { %>
+                                <div class="alert alert-warning">
+                                    <span class="icon-warning"></span> <strong>مخزون منخفض:</strong> يوصى بإعادة التخزين قريباً
+                                </div>
+                            <% } else { %>
+                                <div class="alert alert-success">
+                                    <span class="icon-check"></span> <strong>مخزون جيد:</strong> مستويات الصنف كافية
+                                </div>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8 mb-4">
+                <div class="card fade-in h-100">
+                    <div class="card-header">
+                        <h3 class="mb-0"><span class="icon-box"></span>سجل الدفعات</h3>
+                    </div>
+                    <div class="card-body p-0">
+                        <% if (item.batches.length > 0) { %>
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th><span class="icon-calendar"></span> تاريخ الإضافة</th>
+                                            <th><span class="icon-calendar"></span> تاريخ الانتهاء</th>
+                                            <th><span class="icon-box"></span> الكمية</th>
+                                            <th><span class="icon-warning"></span> الحالة</th>
+                                            <th><span class="icon-settings"></span> الإجراءات</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <% item.batches.forEach(batch => { %>
+                                            <tr>
+                                                <td>
+                                                    <div>
+                                                        <strong><%= batch.added_date.toLocaleDateString() %></strong>
+                                                        <br>
+                                                        <small class="text-muted"><%= batch.added_date.toLocaleTimeString() %></small>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div>
+                                                        <% if (batch.expire_date) { %>
+                                                            <strong><%= batch.expire_date.toLocaleDateString() %></strong>
+                                                            <br>
+                                                            <small class="text-muted">
+                                                                <%
+                                                                        const daysUntilExpiry = Math.ceil((new Date(batch.expire_date) - new Date()) / (1000 * 60 * 60 * 24));
+                                                                        if (daysUntilExpiry > 0) { %>
+                                                                            <%= daysUntilExpiry %> يوم متبقي
+                                                                        <% } else { %>
+                                                                            انتهى الصلاحية منذ <%= Math.abs(daysUntilExpiry) %> يوم
+                                                                        <% } %>
+                                                                </small>
+                                                        <% } else { %>
+                                                            <strong>N/A</strong>
+                                                            <br>
+                                                            <small class="text-muted">لا يوجد تاريخ انتهاء</small>
+                                                        <% } %>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span class="badge badge-pill badge-success" style="font-size: 1rem;">
+                                                        <%= batch.quantity %> وحدة
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <% if (batch.expire_date) { %>
+                                                        <%
+                                                        const daysUntilExpiry = Math.ceil((new Date(batch.expire_date) - new Date()) / (1000 * 60 * 60 * 24));
+                                                        %>
+                                                        <% if (new Date(batch.expire_date) < new Date()) { %>
+                                                            <% if (batch.quantity === 0) { %>
+                                                                <span class="badge badge-dark">
+                                                                    <span class="icon-cancel"></span> وجبة منتهية
+                                                                </span>
+                                                            <% } else { %>
+                                                                <span class="badge badge-danger">
+                                                                    <span class="icon-warning"></span> منتهي الصلاحية
+                                                                </span>
+                                                            <% } %>
+                                                        <% } else if (daysUntilExpiry < 30) { %>
+                                                            <span class="badge badge-warning">
+                                                                <span class="icon-warning"></span> ينتهي قريباً
+                                                            </span>
+                                                        <% } else { %>
+                                                            <span class="badge badge-success">
+                                                                <span class="icon-check"></span> صالح
+                                                            </span>
+                                                        <% } %>
+                                                    <% } else { %>
+                                                        <span class="badge badge-secondary">
+                                                            <span class="icon-info"></span> غير محدد
+                                                        </span>
+                                                    <% } %>
+                                                </td>
+                                                <td>
+                                                    <div class="btn-group" role="group">
+                                                        <a href="/items/<%= item._id %>/batch/<%= batch._id %>/edit" class="btn btn-sm btn-outline-primary" title="تعديل الدفعة">
+                                                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                                            </svg>
+                                                        </a>
+                                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteBatch('<%= item._id %>', '<%= batch._id %>', '<%= batch.batch_number %>')" title="حذف الدفعة">
+                                                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                <polyline points="3 6 5 6 21 6"></polyline>
+                                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                            </svg>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        <% }) %>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <% } else { %>
+                            <div class="text-center py-5">
+                                <div style="font-size: 3rem; margin-bottom: 1rem;" class="icon-box"></div>
+                                <h4 class="text-gradient">لا توجد دفعات</h4>
+                                <p class="text-muted mb-4">هذا الصنف لا يحتوي على دفعات مخزون حالياً</p>
+                                <a href="/items/<%= item._id %>/add-order" class="btn btn-primary">
+                                    <span class="icon-add"></span> إضافة أول دفعة
+                                </a>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card fade-in">
+                    <div class="card-header">
+                        <h3 class="mb-0"><span class="icon-chart"></span>تحليلات المخزون</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <h4 class="text-gradient">
+                                        <%= item.batches.filter(batch => batch.expire_date && new Date(batch.expire_date) < new Date() && batch.quantity > 0).length %>
+                                    </h4>
+                                    <p class="text-muted">الدفعات منتهية الصلاحية</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <h4 class="text-gradient">
+                                        <%= item.batches.filter(batch => {
+                                            if (!batch.expire_date) return false;
+                                            const daysUntilExpiry = Math.ceil((new Date(batch.expire_date) - new Date()) / (1000 * 60 * 60 * 24));
+                                            return daysUntilExpiry > 0 && daysUntilExpiry < 30;
+                                        }).length %>
+                                    </h4>
+                                    <p class="text-muted">تنتهي صلاحيتها قريباً (30 يوم)</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <h4 class="text-gradient">
+                                        <%= item.batches.filter(batch => !batch.expire_date || new Date(batch.expire_date) >= new Date()).reduce((total, batch) => total + batch.quantity, 0) %>
+                                    </h4>
+                                    <p class="text-muted">الوحدات الصالحة</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <h4 class="text-gradient">
+                                        <%= item.batches.filter(batch => batch.expire_date && new Date(batch.expire_date) < new Date() && batch.quantity > 0).reduce((total, batch) => total + batch.quantity, 0) %>
+                                    </h4>
+                                    <p class="text-muted">الوحدات منتهية الصلاحية</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card fade-in">
+                    <div class="card-header">
+                        <h3 class="mb-0"><span class="icon-warning"></span>سجل المخرجات</h3>
+                    </div>
+                    <div class="card-body p-0">
+                        <% if (outputs && outputs.length > 0) { %>
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th><span class="icon-calendar"></span> التاريخ</th>
+                                            <th><span class="icon-info"></span> رقم المعاملة</th>
+                                            <th><span class="icon-info"></span> المستلم</th>
+                                            <th><span class="icon-box"></span> الكمية</th>
+                                            <th><span class="icon-settings"></span> الإجراءات</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <% outputs.forEach(output => { %>
+                                            <% const itemInOutput = item && item.name && output.items ? output.items.find(outputItem => outputItem.item_name && outputItem.item_name.trim() === item.name.trim()) : null; %>
+                                            <% if (itemInOutput) { %>
+                                                <tr>
+                                                    <td>
+                                                        <div>
+                                                            <strong><%= new Date(output.date).toLocaleDateString() %></strong>
+                                                            <br>
+                                                            <small class="text-muted"><%= new Date(output.date).toLocaleTimeString() %></small>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <span class="transaction-id"><%= output.transactionId %></span>
+                                                    </td>
+                                                    <td><%= output.recipient %></td>
+                                                    <td>
+                                                        <span class="badge badge-pill badge-info" style="font-size: 1rem;">
+                                                            <%= itemInOutput.quantity %> وحدة
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <div class="btn-group" role="group">
+                                                            <a href="/outputs/<%= output._id %>" class="btn btn-sm btn-outline-primary" title="عرض التفاصيل">
+                                                                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                                                    <circle cx="12" cy="12" r="3"></circle>
+                                                                </svg>
+                                                            </a>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            <% } %>
+                                        <% }) %>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <% } else { %>
+                            <div class="text-center py-5">
+                                <div style="font-size: 3rem; margin-bottom: 1rem;" class="icon-warning"></div>
+                                <h4 class="text-gradient">لا توجد مخرجات</h4>
+                                <p class="text-muted mb-4">هذا الصنف لم يتم إخراجه من المستودع بعد</p>
+                                <a href="/outputs/new" class="btn btn-primary">
+                                    <span class="icon-add"></span> إنشاء مخرج جديد
+                                </a>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script>
+        // Add fade-in animation to elements
+        document.addEventListener('DOMContentLoaded', function() {
+            const fadeElements = document.querySelectorAll('.fade-in');
+            fadeElements.forEach((element, index) => {
+                setTimeout(() => {
+                    element.style.opacity = '1';
+                }, index * 100);
+            });
+        });
+
+        // Delete batch function
+        function deleteBatch(itemId, batchId, batchNumber) {
+            if (confirm(`هل أنت متأكد من حذف دفعة "${batchNumber}"؟ هذا الإجراء لا يمكن التراجع عنه.`)) {
+                fetch(`/items/${itemId}/batch/${batchId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Reload the page to show updated data
+                        window.location.reload();
+                    } else {
+                        alert('حدث خطأ أثناء حذف الدفعة');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('حدث خطأ أثناء حذف الدفعة');
+                });
+            }
+        }
+    </script>
+</body>
+</html>

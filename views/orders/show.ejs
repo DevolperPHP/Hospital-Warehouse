@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>وصفة طبية #<%= order._id.toString().substring(0, 8) %> - نظام إدارة الصيدلية</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💊</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+
+    <div class="container mt-4">
+        <div class="page-header fade-in">
+            <div class="container">
+                <h1><span class="icon-prescription"></span>تفاصيل الوصفة الطبية</h1>
+                <p class="lead mb-0">عرض وإدارة معلومات الوصفة الطبية</p>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <a href="/orders" class="btn btn-secondary">
+                            <span class="icon-back"></span> العودة إلى الوصفات الطبية
+                        </a>
+                    </div>
+                    <div class="text-muted">
+                        <span class="icon-prescription"></span> معرف الوصفة الطبية: #<%= order._id.toString().substring(0, 8) %>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card fade-in h-100">
+                    <div class="card-header">
+                        <h3 class="mb-0"><span class="icon-chart"></span>معلومات الوصفة الطبية</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-4">
+                            <div style="font-size: 4rem;" class="icon-prescription"></div>
+                            <h4 class="text-gradient">وصفة طبية #<%= order._id.toString().substring(0, 8) %></h4>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <p class="mb-1"><strong>تاريخ الوصفة الطبية:</strong></p>
+                            <p><%= order.date.toLocaleDateString() %></p>
+                        </div>
+
+                        <div class="mb-3">
+                            <p class="mb-1"><strong>وقت الإصدار:</strong></p>
+                            <p><%= order.date.toLocaleTimeString() %></p>
+                        </div>
+                        
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <h4 class="text-gradient">
+                                    <%= order.items.length %>
+                                </h4>
+                                <p class="text-muted">الاصناف</p>
+                            </div>
+                            <div class="col-6">
+                                <h4 class="text-gradient">
+                                    <%= order.items.reduce((total, item) => total + item.quantity, 0) %>
+                                </h4>
+                                <p class="text-muted">إجمالي الوحدات</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <% 
+                            const hasExpired = order.items.some(item => new Date(item.expire_date) < new Date());
+                            const hasExpiringSoon = order.items.some(item => {
+                                const daysUntilExpiry = Math.ceil((new Date(item.expire_date) - new Date()) / (1000 * 60 * 60 * 24));
+                                return daysUntilExpiry > 0 && daysUntilExpiry < 30;
+                            });
+                            %>
+                            <% if (hasExpired) { %>
+                                <div class="alert alert-danger">
+                                    <span class="icon-warning"></span> <strong>تحذير:</strong> تحتوي على أدوية منتهية الصلاحية
+                                </div>
+                            <% } else if (hasExpiringSoon) { %>
+                                <div class="alert alert-warning">
+                                    <span class="icon-warning"></span> <strong>انتباه:</strong> تحتوي على أدوية تنتهي صلاحيتها قريباً
+                                </div>
+                            <% } else { %>
+                                <div class="alert alert-success">
+                                    <span class="icon-check"></span> <strong>كلها صالحة:</strong> جميع الاصناف ضمن تاريخ الانتهاء
+                                </div>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8 mb-4">
+                <div class="card fade-in h-100">
+                    <div class="card-header">
+                        <h3 class="mb-0"><span class="icon-pill"></span>الاصناف الموزعة</h3>
+                    </div>
+                    <div class="card-body p-0">
+                        <% if (order.items.length > 0) { %>
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th><span class="icon-pill"></span> اسم الصنف</th>
+                                            <th><span class="icon-calendar"></span> تاريخ الانتهاء</th>
+                                            <th><span class="icon-box"></span> الكمية</th>
+                                            <th><span class="icon-warning"></span> الحالة</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <% order.items.forEach(item => { %>
+                                            <tr>
+                                                <td>
+                                                    <div class="d-flex align-items-center">
+                                                        <div style="font-size: 1.5rem; margin-left: 10px;" class="icon-pill"></div>
+                                                        <div>
+                                                            <strong><%= item.item_name %></strong>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div>
+                                                        <strong><%= item.expire_date.toLocaleDateString() %></strong>
+                                                        <br>
+                                                        <small class="text-muted">
+                                                            <% 
+                                                            const daysUntilExpiry = Math.ceil((new Date(item.expire_date) - new Date()) / (1000 * 60 * 60 * 24));
+                                                            if (daysUntilExpiry > 0) { %>
+                                                                <%= daysUntilExpiry %> يوم متبقي
+                                                            <% } else { %>
+                                                                انتهى الصلاحية منذ <%= Math.abs(daysUntilExpiry) %> يوم
+                                                            <% } %>
+                                                        </small>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span class="badge badge-pill badge-success" style="font-size: 1rem;">
+                                                        <%= item.quantity %> وحدة
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <% if (new Date(item.expire_date) < new Date()) { %>
+                                                        <span class="badge badge-danger">
+                                                            <span class="icon-warning"></span> منتهي الصلاحية
+                                                        </span>
+                                                    <% } else if (daysUntilExpiry < 30) { %>
+                                                        <span class="badge badge-warning">
+                                                            <span class="icon-warning"></span> ينتهي قريباً
+                                                        </span>
+                                                    <% } else { %>
+                                                        <span class="badge badge-success">
+                                                            <span class="icon-check"></span> صالح
+                                                        </span>
+                                                    <% } %>
+                                                </td>
+                                            </tr>
+                                        <% }) %>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <% } else { %>
+                            <div class="text-center py-5">
+                                <div style="font-size: 3rem; margin-bottom: 1rem;" class="icon-pill"></div>
+                                <h4 class="text-gradient">لا توجد أدوية</h4>
+                                <p class="text-muted">هذه الوصفة الطبية لا تحتوي على أدوية</p>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card fade-in">
+                    <div class="card-header">
+                        <h3 class="mb-0"><span class="icon-chart"></span>تحليلات الوصفة الطبية</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <h4 class="text-gradient">
+                                        <%= order.items.filter(item => new Date(item.expire_date) < new Date()).length %>
+                                    </h4>
+                                    <p class="text-muted">الاصناف منتهية الصلاحية</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <h4 class="text-gradient">
+                                        <%= order.items.filter(item => {
+                                            const daysUntilExpiry = Math.ceil((new Date(item.expire_date) - new Date()) / (1000 * 60 * 60 * 24));
+                                            return daysUntilExpiry > 0 && daysUntilExpiry < 30;
+                                        }).length %>
+                                    </h4>
+                                    <p class="text-muted">تنتهي صلاحيتها قريباً (30 يوم)</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <h4 class="text-gradient">
+                                        <%= order.items.filter(item => new Date(item.expire_date) >= new Date()).reduce((total, item) => total + item.quantity, 0) %>
+                                    </h4>
+                                    <p class="text-muted">الوحدات الصالحة</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <h4 class="text-gradient">
+                                        <%= order.items.filter(item => new Date(item.expire_date) < new Date()).reduce((total, item) => total + item.quantity, 0) %>
+                                    </h4>
+                                    <p class="text-muted">الوحدات منتهية الصلاحية</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card fade-in">
+                    <div class="card-header">
+                        <h3 class="mb-0"><span class="icon-lightbulb"></span>ملاحظات الصيدلية</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <span class="icon-info"></span>
+                            <strong>مهم:</strong> سجل الوصفة الطبية هذا هو لأغراض إدارة الصيدلية فقط. 
+                            دائماً اتبع إجراءات التوزيع المناسبة وتحقق من جميع المعلومات قبل توفير الاصناف للمرضى.
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5><span class="icon-check"></span> قائمة التوزيع</h5>
+                                <ul>
+                                    <li>تحقق من أصالة الوصفة الطبية</li>
+                                    <li>تحقق من هوية المريض</li>
+                                    <li>راجع التفاعلات الدوائية</li>
+                                    <li>تأكد من تعليمات الجرعة</li>
+                                    <li>قدم إرشادات للمريض</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h5><span class="icon-box"></span> متطلبات التوثيق</h5>
+                                <ul>
+                                    <li>سجل تاريخ ووقت التوزيع</li>
+                                    <li>دون الأحرف الأولى للصيدلي</li>
+                                    <li>سجل أي أسئلة من المريض</li>
+                                    <li>دون أي ردود فعل سلبية</li>
+                                    <li>حافظ على سجلات السرية</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script>
+        // Add fade-in animation to elements
+        document.addEventListener('DOMContentLoaded', function() {
+            const fadeElements = document.querySelectorAll('.fade-in');
+            fadeElements.forEach((element, index) => {
+                setTimeout(() => {
+                    element.style.opacity = '1';
+                }, index * 100);
+            });
+        });
+    </script>
+</body>
+</html>
